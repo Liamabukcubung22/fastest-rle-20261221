@@ -29,18 +29,20 @@ def encode(data):
     # once per run; replacements for short runs repeat constantly
     # (few letters x few lengths), so they are cached by match bytes.
     cache = {}
+    cache_get = cache.get
 
     def collapse(match):
         whole = match[0]
-        try:
-            return cache[whole]
-        except KeyError:
+        encoded = cache_get(whole)
+        if encoded is None:
             encoded = whole[:1] + str(len(whole) // 2).encode()
             if len(whole) <= 64:
                 cache[whole] = encoded
-            return encoded
+        return encoded
 
-    return _LONG_RUN.sub(collapse, bytes(interleaved))
+    # The bytearray goes straight to the regex engine: converting it
+    # to bytes first would copy the whole interleaved line for nothing.
+    return _LONG_RUN.sub(collapse, interleaved)
 
 
 def main():
